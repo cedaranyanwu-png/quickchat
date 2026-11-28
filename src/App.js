@@ -44,6 +44,7 @@ import Wallet from './pages/Wallet';
 import RewardsProgram from './pages/RewardsProgram';
 import RewardPopupHost from './components/RewardPopupHost';
 import Admin from './pages/Admin';
+import AdminInsightsPage from './pages/AdminInsightsPage';
 import Menu from './pages/Menu';
 import AccountBooster from './pages/AccountBooster';
 import First100 from './pages/First100';
@@ -158,8 +159,8 @@ const Layout = ({ googleEnabled, isAuthenticated, onAuthenticated }) => {
 
   // The administration console is an independent portal and must be reachable
   // without creating or signing into a QuickChat member account.
-  if (location.pathname.replace(/\/+$/, '') === '/admin') {
-    return <Routes><Route path="/admin" element={<Admin />} /><Route path="*" element={<Navigate to="/admin" replace />} /></Routes>;
+  if (location.pathname.replace(/\/+$/, '') === '/admin' || location.pathname.startsWith('/admin/')) {
+    return <Routes><Route path="/admin" element={<Admin />} /><Route path="/admin/traffic" element={<AdminInsightsPage />} /><Route path="/admin/google-search-console" element={<AdminInsightsPage />} /><Route path="*" element={<Navigate to="/admin" replace />} /></Routes>;
   }
 
   // Dedicated portal hostnames render their portal at the domain root.
