@@ -77,6 +77,7 @@ const QuickChatSplash = () => {
     <div className="quickchat-splash" role="status" aria-label="Loading QuickChat">
       <div className="quickchat-splash-content">
         <img src={quickChatLogo} alt="QuickChat" className="quickchat-splash-logo" />
+        <span className="quickchat-splash-title">QuickChat</span>
         <span className="quickchat-splash-beta">BETA</span>
         <div className="quickchat-splash-loader" aria-hidden="true">
           <span />
