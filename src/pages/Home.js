@@ -111,6 +111,7 @@ export default function Home({ refreshKey, openModal, onOpenPost, openVideo }) {
             post={post}
             openModal={openModal}
             openVideo={openVideo}
+            postTimeline={posts}
             onChange={(changed) => setPosts((current) => current.map((row) => (row.id === changed.id ? changed : row)))}
             onDismiss={(id) => setPosts((current) => current.filter((row) => (row.id || row.campaignId) !== id))}
           />
