@@ -133,3 +133,81 @@ section.relative.min-h-0.min-w-0.flex-1.flex-col.overflow-hidden > form {
 .qc-status-scroll { scrollbar-width: none; -ms-overflow-style: none; }
 .qc-status-scroll::-webkit-scrollbar { display: none; }
 .qc-status-ring { transition: box-shadow 180ms ease, background 180ms ease; }
+
+
+/* --- QuickChat startup splash ----------------------------------------- */
+.quickchat-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background: #ffffff;
+  color: #155eef;
+}
+
+.quickchat-splash-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-2vh);
+}
+
+.quickchat-splash-logo {
+  width: clamp(84px, 23vw, 132px);
+  height: clamp(84px, 23vw, 132px);
+  object-fit: contain;
+  display: block;
+}
+
+.quickchat-splash-beta {
+  margin-top: 12px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  color: #64748b;
+}
+
+.quickchat-splash-loader {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  margin-top: 18px;
+}
+
+.quickchat-splash-loader span {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #155eef;
+  animation: quickchat-splash-pulse 900ms ease-in-out infinite;
+}
+
+.quickchat-splash-loader span:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.quickchat-splash-loader span:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+@keyframes quickchat-splash-pulse {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.75);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quickchat-splash-loader span {
+    animation: none;
+    opacity: 0.75;
+  }
+}
