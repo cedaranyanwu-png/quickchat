@@ -115,6 +115,15 @@ const Layout = ({ googleEnabled, isAuthenticated, onAuthenticated }) => {
     if (resolvedSrc || post) setModalImage({ src: resolvedSrc || '', type, post, timeline: Array.isArray(timeline) ? timeline : [] });
   };
   const closeModal = () => setModalImage(null);
+  const navigateModalPost = (nextPost, media) => {
+    if (!nextPost) return;
+    setModalImage((current) => current ? {
+      ...current,
+      post: nextPost,
+      src: media?.src || '',
+      type: media?.type || 'image',
+    } : current);
+  };
   const openPostModal = () => setIsPostModalOpen(true);
   const closePostModal = () => setIsPostModalOpen(false);
   const openAdvancedComposer = (handoff) => {
@@ -285,7 +294,7 @@ const Layout = ({ googleEnabled, isAuthenticated, onAuthenticated }) => {
         <PostModal isOpen={isPostModalOpen} onClose={closePostModal} onOpenAdvanced={openAdvancedComposer} onPost={() => setFeedRevision((revision) => revision + 1)} />
         <VideoModal videoId={activeVideoId} onClose={() => setActiveVideoId(null)} />
         {modalImage && (modalImage.post
-          ? <PostDetailModal post={modalImage.post} src={modalImage.src} type={modalImage.type} timeline={modalImage.timeline} onClose={closeModal} />
+          ? <PostDetailModal post={modalImage.post} src={modalImage.src} type={modalImage.type} timeline={modalImage.timeline} onClose={closeModal} onNavigate={navigateModalPost} />
           : <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={closeModal}>
               <button className="absolute right-4 top-4 text-xl text-white" onClick={closeModal}><i className="fa-solid fa-xmark" /></button>
               {modalImage.type === 'video'
