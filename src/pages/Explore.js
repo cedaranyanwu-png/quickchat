@@ -311,6 +311,7 @@ export default function Explore({ openModal, openVideo }) {
                   post={post}
                   openModal={openModal}
                   openVideo={openVideo}
+                  postTimeline={data.posts}
                   onDismiss={(postId, reason) => handleFeedback(postId, reason)}
                   onBoost={(p) => setBoostTarget(p)}
                 />
@@ -351,6 +352,7 @@ export default function Explore({ openModal, openVideo }) {
                   post={post}
                   openModal={openModal}
                   openVideo={openVideo}
+                  postTimeline={organicPosts}
                   onDismiss={(postId, reason) => handleFeedback(postId, reason)}
                   onBoost={(p) => setBoostTarget(p)}
                 />
@@ -372,6 +374,7 @@ export default function Explore({ openModal, openVideo }) {
                   post={post}
                   openModal={openModal}
                   openVideo={openVideo}
+                  postTimeline={organicPosts}
                   onDismiss={(postId, reason) => handleFeedback(postId, reason)}
                   onBoost={(p) => setBoostTarget(p)}
                 />
