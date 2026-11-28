@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import quickChatLogo from './logo.svg';
 import { BrowserRouter, Routes, Route, useLocation, useNavigate, Navigate, Link } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { API_BASE_URL, apiRequest, resolveMediaUrl } from './api';
@@ -69,6 +70,22 @@ import { AdultContentProvider, getAgeConsentIdentity } from './components/AdultC
 import { registerServiceWorker, syncPushSubscription } from './push';
 import NetworkStatus from './components/NetworkStatus';
 import ReportIssue from './components/ReportIssue';
+
+const QuickChatSplash = () => {
+  return (
+    <div className="quickchat-splash" role="status" aria-label="Loading QuickChat">
+      <div className="quickchat-splash-content">
+        <img src={quickChatLogo} alt="QuickChat" className="quickchat-splash-logo" />
+        <span className="quickchat-splash-beta">BETA</span>
+        <div className="quickchat-splash-loader" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const SettingsHub = ({ onLogout }) => <>
   <div className="mx-auto max-w-3xl px-4 pt-3">
@@ -281,6 +298,12 @@ const Layout = ({ googleEnabled, isAuthenticated, onAuthenticated }) => {
 };
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowSplash(false), 900);
+    return () => window.clearTimeout(timer);
+  }, []);
   useEffect(() => {
     // Register the app shell worker for every visitor, including signed-out users.
     registerServiceWorker().catch(() => {});
@@ -348,5 +371,6 @@ export default function App() {
   const app = <><NetworkStatus /><BrowserRouter><AdultContentProvider key={ageConsentIdentity} identity={ageConsentIdentity}>
     <Layout googleEnabled={Boolean(googleClientId)} onAuthenticated={handleAuthenticated} isAuthenticated={isAuthenticated} />
   </AdultContentProvider></BrowserRouter></>;
-  return googleClientId ? <GoogleOAuthProvider clientId={googleClientId}>{app}</GoogleOAuthProvider> : app;
+  const renderedApp = googleClientId ? <GoogleOAuthProvider clientId={googleClientId}>{app}</GoogleOAuthProvider> : app;
+  return showSplash ? <QuickChatSplash /> : renderedApp;
 }
