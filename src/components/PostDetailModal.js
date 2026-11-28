@@ -13,6 +13,9 @@ export default function PostDetailModal({ post, src, type = 'image', timeline = 
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError('');
+    setCommentText('');
     if (!post?.id) { setLoading(false); return undefined; }
     apiRequest(`/posts/${post.id}/replies`)
       .then((result) => { if (active) setComments(result.replies || []); })
@@ -20,22 +23,6 @@ export default function PostDetailModal({ post, src, type = 'image', timeline = 
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [post?.id]);
-
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.key === 'ArrowLeft' && previousPost) {
-        event.preventDefault();
-        navigateToPost(previousPost);
-      } else if (event.key === 'ArrowRight' && nextPost) {
-        event.preventDefault();
-        navigateToPost(nextPost);
-      } else if (event.key === 'Escape') {
-        onClose?.();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [previousPost?.id, nextPost?.id, onClose]);
 
   const sendComment = async (event) => {
     event.preventDefault();
@@ -83,6 +70,22 @@ export default function PostDetailModal({ post, src, type = 'image', timeline = 
     if (!target || !onNavigate) return;
     onNavigate(target, getPostMedia(target));
   };
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'ArrowLeft' && previousPost) {
+        event.preventDefault();
+        navigateToPost(previousPost);
+      } else if (event.key === 'ArrowRight' && nextPost) {
+        event.preventDefault();
+        navigateToPost(nextPost);
+      } else if (event.key === 'Escape') {
+        onClose?.();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [previousPost?.id, nextPost?.id, onClose]);
 
   const isVideo = type === 'video';
   const displaySrc = resolveMediaUrl(src) || src || '';
