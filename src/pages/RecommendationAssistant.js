@@ -267,6 +267,7 @@ export default function RecommendationAssistant({ openModal, openVideo }) {
                     post={post}
                     openModal={openModal}
                     openVideo={openVideo}
+                    postTimeline={data?.suggestedPosts || []}
                     onDismiss={loadData}
                   />
                 ))
