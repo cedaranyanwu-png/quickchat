@@ -154,7 +154,7 @@ export default function CommunityFeed({ openModal, openVideo, creatorMode = fals
 
     {loading && <p className="p-8 text-center text-sm text-slate-500">Loading community posts…</p>}
     {!loading && !error && posts.map((post) => <React.Fragment key={post.id}>
-      <PostCard post={post} openModal={openModal} openVideo={openVideo} />
+      <PostCard post={post} openModal={openModal} openVideo={openVideo} postTimeline={posts} />
       <div className="border-b border-slate-100 px-4 py-2"><button type="button" onClick={() => { setReportingPost(post.id); setReportReason(''); setReportError(''); }} className="text-[11px] font-semibold text-slate-400 hover:text-red-600"><i className="fa-regular fa-flag mr-1" />Report post</button></div>
     </React.Fragment>)}
     {reportingPost && <form onSubmit={submitReport} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
