@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { adminRequest } from '../api';
 import ModerationPanel from '../components/admin/ModerationPanel';
 import AdminSettingsPanel from '../components/admin/AdminSettingsPanel';
-import GoogleSearchConsolePanel from '../components/admin/GoogleSearchConsolePanel';
 import BackupRecoveryPanel from '../components/admin/BackupRecoveryPanel';
 import RewardsPanel from '../components/admin/RewardsPanel';
 import AdminNotificationsPanel from '../components/admin/AdminNotificationsPanel';
@@ -14,7 +13,6 @@ import RSSAdmin from './RSSAdmin';
 
 const NAV = [
   { key: 'overview', label: 'Overview', icon: 'fa-chart-pie', permission: 'dashboard.view' },
-  { key: 'traffic', label: 'Traffic & bot security', icon: 'fa-chart-line', permission: 'analytics.view' },
   { key: 'growth', label: 'Growth centre', icon: 'fa-chart-line', permission: 'analytics.view' },
   { key: 'acquisition', label: 'Signup attribution', icon: 'fa-bullseye', permission: 'analytics.view' },
   { key: 'first100', label: 'First 100 campaign', icon: 'fa-rocket', permission: 'analytics.view' },
@@ -30,7 +28,6 @@ const NAV = [
   { key: 'audit', label: 'Audit logs', icon: 'fa-clock-rotate-left', permission: 'audit_logs.view' },
   { key: 'backups', label: 'Backup & recovery', icon: 'fa-database', permission: 'backups.view' },
   { key: 'rewards', label: 'Rewards & withdrawals', icon: 'fa-wallet', permission: 'rewards.manage' },
-  { key: 'googleSearch', label: 'Google Search Console', icon: 'fa-google', permission: 'settings.manage' },
   { key: 'settings', label: 'Admin settings', icon: 'fa-gear', permission: 'settings.manage' },
 ];
 
@@ -376,35 +373,20 @@ export default function Admin() {
         </section>}
         {section === 'first100' && <First100Panel />}
         {section === 'acquisition' && <AdminAcquisitionPanel />}
-        {section === 'traffic' && <section>
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div><h2 className="text-lg font-black text-slate-900">Traffic &amp; bot security</h2><p className="mt-1 text-sm text-slate-500">Registration traffic, landing-page activity and automated-request detections for the last 30 days.</p></div>
-            <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-700">30-day window</span>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              ['registrations','New registrations','fa-user-plus','blue'],
-              ['uniqueRegistrationIps','Unique registration IPs','fa-location-dot','violet'],
-              ['botDetections','Bot detections','fa-robot','amber'],
-              ['blockedBotRequests','Blocked bot requests','fa-ban','rose'],
-            ].map(([key,label,icon,color]) => <div key={key} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-center justify-between"><span className="text-xs font-bold text-slate-500">{label}</span><span className={`grid h-10 w-10 place-items-center rounded-xl ${metricColors[color]}`}><i className={`fa-solid ${icon}`} /></span></div><div className="mt-4 text-3xl font-black text-slate-900">{Number(traffic?.[key] || 0).toLocaleString()}</div></div>)}
-          </div>
-          <div className="mt-6 grid gap-5 xl:grid-cols-2">
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="border-b border-slate-100 px-5 py-4"><h3 className="font-extrabold text-slate-900">Landing pages</h3><p className="mt-1 text-xs text-slate-500">Login and registration page traffic.</p></div>
-              <div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm"><thead className="bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-500"><tr><th className="px-5 py-3">Page</th><th className="px-4 py-3">Views</th><th className="px-4 py-3">Unique IPs</th></tr></thead><tbody className="divide-y divide-slate-100">{(traffic?.landingViews || []).map((row) => <tr key={row.page}><td className="px-5 py-3 font-bold text-slate-800">{row.page}</td><td className="px-4 py-3">{Number(row.count).toLocaleString()}</td><td className="px-4 py-3">{Number(row.uniqueIps).toLocaleString()}</td></tr>)}</tbody></table></div>
-            </div>
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="border-b border-slate-100 px-5 py-4"><h3 className="font-extrabold text-slate-900">Top registration IPs</h3><p className="mt-1 text-xs text-slate-500">IPs associated with successful account creation.</p></div>
-              <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-500"><tr><th className="px-5 py-3">IP address</th><th className="px-4 py-3">Registrations</th><th className="px-4 py-3">Last registration</th></tr></thead><tbody className="divide-y divide-slate-100">{(traffic?.topRegistrationIps || []).map((row) => <tr key={row.ip}><td className="px-5 py-3 font-mono text-xs font-bold text-slate-800">{row.ip}</td><td className="px-4 py-3 font-bold">{Number(row.registrations).toLocaleString()}</td><td className="px-4 py-3 text-xs text-slate-500">{formatDate(row.lastRegistration)}</td></tr>)}</tbody></table></div>
-              {!traffic?.topRegistrationIps?.length && <p className="p-8 text-center text-sm text-slate-400">No registrations recorded in this period.</p>}
-            </div>
-          </div>
-          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900"><strong>Bot protection:</strong> suspicious automation is flagged across API requests. High-confidence automation is blocked on login and registration, while normal authenticated app traffic is monitored without aggressive browser heuristics.</div>
-        </section>}
-
         {section === 'overview' && <section>
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-lg font-black text-slate-900">Platform at a glance</h2><p className="mt-1 text-sm text-slate-500">Live totals from the QuickChat database.</p></div><span className="text-xs font-semibold text-slate-400">Updated {new Date().toLocaleTimeString()}</span></div>
+          <div className="mb-6 grid gap-4 md:grid-cols-2">
+            <a href="/admin/traffic" className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-xl text-blue-700"><i className="fa-solid fa-chart-line" /></span>
+              <span className="min-w-0 flex-1"><span className="block font-extrabold text-slate-900">Traffic &amp; bot security</span><span className="mt-1 block text-xs leading-5 text-slate-500">Visitor activity, country, IP address, device and automated-request monitoring.</span></span>
+              <i className="fa-solid fa-arrow-up-right-from-square text-sm text-slate-400 group-hover:text-blue-700" />
+            </a>
+            <a href="/admin/google-search-console" className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-slate-100 text-xl text-slate-800"><i className="fa-brands fa-google" /></span>
+              <span className="min-w-0 flex-1"><span className="block font-extrabold text-slate-900">Google Search Console</span><span className="mt-1 block text-xs leading-5 text-slate-500">Search impressions, clicks, country breakdowns, sitemap and indexing reports.</span></span>
+              <i className="fa-solid fa-arrow-up-right-from-square text-sm text-slate-400 group-hover:text-blue-700" />
+            </a>
+          </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">{metricCards.map(([key, label, icon, color]) => <div key={key} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_18px_rgba(15,23,42,.035)]"><div className="flex items-center justify-between"><span className="text-xs font-bold text-slate-500">{label}</span><span className={`grid h-10 w-10 place-items-center rounded-xl ${metricColors[color] || "bg-slate-100 text-slate-600"}`}><i className={`fa-solid ${icon}`} /></span></div><div className="mt-4 text-3xl font-black tracking-tight text-slate-900">{Number(overview?.metrics?.[key] || 0).toLocaleString()}</div></div>)}</div>
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-center justify-between"><div><h3 className="font-extrabold text-slate-900">Recent administrative activity</h3><p className="mt-1 text-xs text-slate-500">Recorded governance actions.</p></div><button onClick={() => changeSection('audit')} className="text-xs font-bold text-blue-700">View audit log <i className="fa-solid fa-arrow-right ml-1" /></button></div>
             <div className="mt-4 divide-y divide-slate-100">{(overview?.recentActions || []).length ? overview.recentActions.map((row) => <div key={row.id} className="flex flex-wrap items-center gap-3 py-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-slate-500"><i className="fa-solid fa-shield-halved text-xs" /></span><div className="min-w-0 flex-1"><p className="text-sm font-bold text-slate-800">{row.action}</p><p className="mt-0.5 text-xs text-slate-500">{row.administrator || 'Administrator'} · {row.target_type || 'platform'} {row.target_id || ''}</p></div><time className="text-[11px] text-slate-400">{formatDate(row.created_at)}</time></div>) : <p className="py-8 text-center text-sm text-slate-400">No administrative actions have been recorded yet.</p>}</div>
@@ -439,8 +421,6 @@ export default function Admin() {
         {section === 'notifications' && <AdminNotificationsPanel />}
 
         {section === 'rewards' && <><RewardsPanel /><AdminRewardsProgramPanel /></>}
-
-        {section === 'googleSearch' && <section className="space-y-4"><div><h2 className="text-lg font-black text-slate-900">Google Search Console</h2><p className="mt-1 text-sm text-slate-500">Sitemap submission, indexed URL totals, URL inspection and Google Search performance for QuickChat.</p></div><GoogleSearchConsolePanel /></section>}
 
         {section === 'settings' && <AdminSettingsPanel />}
 
