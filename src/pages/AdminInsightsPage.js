@@ -6,7 +6,7 @@ import GoogleSearchConsolePanel from '../components/admin/GoogleSearchConsolePan
 
 export default function AdminInsightsPage() {
   const location = useLocation();
-  const isTraffic = location.pathname.replace(/\\/+$/, '') === '/admin/traffic';
+  const isTraffic = location.pathname.replace(/\/+$/, '') === '/admin/traffic';
   const [identity, setIdentity] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
