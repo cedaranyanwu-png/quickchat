@@ -265,7 +265,7 @@ export default function Discover({ openModal, openVideo, embedded = false }) {
 
         {trendingPosts.length > 0 && <section>
           <div className="mb-3"><h2 className="text-sm font-extrabold text-slate-900">Trending on QuickChat</h2><p className="mt-0.5 text-[11px] text-slate-500">Conversations created by the community</p></div>
-          <div className="space-y-3">{trendingPosts.slice(0, 4).map((post) => <PostCard key={post.id} post={post} openModal={openModal} openVideo={openVideo} />)}</div>
+          <div className="space-y-3">{trendingPosts.slice(0, 4).map((post) => <PostCard key={post.id} post={post} openModal={openModal} openVideo={openVideo} postTimeline={trendingPosts.slice(0, 4)} />)}</div>
         </section>}
 
         {people.length > 0 && <section>
