@@ -24,7 +24,7 @@ function isFreshPost(createdAt) {
   return Number.isFinite(timestamp) && Date.now() - timestamp < FRESH_META_MS;
 }
 
-export default function PostCard({ post, openModal, openVideo, onChange, onDismiss, readOnly = false, showShare = true }) {
+export default function PostCard({ post, openModal, openVideo, onChange, onDismiss, readOnly = false, showShare = true, postTimeline = null }) {
   const navigate = useNavigate();
   const [item, setItem] = useState(post);
   const [showReplies, setShowReplies] = useState(false);
@@ -333,10 +333,10 @@ export default function PostCard({ post, openModal, openVideo, onChange, onDismi
     if (!currentMedia) return;
     if (currentMedia.type === 'video') {
       if (item.videoId) openVideo?.(item.videoId);
-      else openModal?.(currentMedia.url, 'video', item);
+      else openModal?.(currentMedia.url, 'video', item, postTimeline);
       return;
     }
-    openModal?.(currentMedia.url, 'image', item);
+    openModal?.(currentMedia.url, 'image', item, postTimeline);
   };
 
   const handlePostCardClick = (event) => {
