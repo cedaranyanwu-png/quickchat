@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import quickChatLogo from './logo.svg';
 import { BrowserRouter, Routes, Route, useLocation, useNavigate, Navigate, Link } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { API_BASE_URL, apiRequest, resolveMediaUrl } from './api';
@@ -71,6 +70,8 @@ import { registerServiceWorker, syncPushSubscription } from './push';
 import NetworkStatus from './components/NetworkStatus';
 import ReportIssue from './components/ReportIssue';
 
+const quickChatLogo = '/favicon/logo.png';
+
 const QuickChatSplash = () => {
   return (
     <div className="quickchat-splash" role="status" aria-label="Loading QuickChat">
@@ -109,9 +110,9 @@ const Layout = ({ googleEnabled, isAuthenticated, onAuthenticated }) => {
   if (!presenceSessionId.current) {
     presenceSessionId.current = window.crypto?.randomUUID?.() || `web-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
-  const openModal = (src, type = 'image', post = null) => {
+  const openModal = (src, type = 'image', post = null, timeline = null) => {
     const resolvedSrc = resolveMediaUrl(src);
-    if (resolvedSrc) setModalImage({ src: resolvedSrc, type, post });
+    if (resolvedSrc || post) setModalImage({ src: resolvedSrc || '', type, post, timeline: Array.isArray(timeline) ? timeline : [] });
   };
   const closeModal = () => setModalImage(null);
   const openPostModal = () => setIsPostModalOpen(true);
@@ -284,7 +285,7 @@ const Layout = ({ googleEnabled, isAuthenticated, onAuthenticated }) => {
         <PostModal isOpen={isPostModalOpen} onClose={closePostModal} onOpenAdvanced={openAdvancedComposer} onPost={() => setFeedRevision((revision) => revision + 1)} />
         <VideoModal videoId={activeVideoId} onClose={() => setActiveVideoId(null)} />
         {modalImage && (modalImage.post
-          ? <PostDetailModal post={modalImage.post} src={modalImage.src} type={modalImage.type} onClose={closeModal} />
+          ? <PostDetailModal post={modalImage.post} src={modalImage.src} type={modalImage.type} timeline={modalImage.timeline} onClose={closeModal} />
           : <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={closeModal}>
               <button className="absolute right-4 top-4 text-xl text-white" onClick={closeModal}><i className="fa-solid fa-xmark" /></button>
               {modalImage.type === 'video'
