@@ -204,17 +204,14 @@ async function getRecommendedFeed(userId, { tab = 'All', limit = 30, live = fals
 
   let feedCandidates = rankedPosts;
   if (tab.toLowerCase() === 'all') {
-    const recentOwnPosts = rankedPosts
-      .filter((post) => {
-        if (Number(post.authorId) !== Number(userId)) return false;
-        const createdAt = new Date(post.createdAt || 0).getTime();
-        return Number.isFinite(createdAt) && Date.now() - createdAt <= 24 * 60 * 60 * 1000;
-      })
+    // A chronological freshness lane keeps newly published community posts
+    // at the top instead of allowing recommendation scores to bury them.
+    const newestPosts = [...rankedPosts]
       .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
-      .slice(0, 3);
-    if (recentOwnPosts.length) {
-      const pinnedIds = new Set(recentOwnPosts.map((post) => String(post.id)));
-      feedCandidates = [...recentOwnPosts, ...rankedPosts.filter((post) => !pinnedIds.has(String(post.id)))];
+      .slice(0, 5);
+    if (newestPosts.length) {
+      const newestIds = new Set(newestPosts.map((post) => String(post.id)));
+      feedCandidates = [...newestPosts, ...rankedPosts.filter((post) => !newestIds.has(String(post.id)))];
     }
   }
 
