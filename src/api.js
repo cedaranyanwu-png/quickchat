@@ -107,7 +107,7 @@ export async function adminRequest(path, options = {}) {
 
 // Uploads use the server's raw-file endpoint; the returned URL is saved in the
 // profile or post record so every device can render the same user-uploaded file.
-export function uploadMedia(file) {
+export async function uploadMedia(file) {
   const extension = String(file?.name || '').split('.').pop().toLowerCase();
   const mimeByExtension = {
     jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
@@ -122,11 +122,32 @@ export function uploadMedia(file) {
   const contentType = (!declaredType || declaredType === 'application/octet-stream')
     ? (mimeByExtension[extension] || declaredType || 'application/octet-stream')
     : declaredType;
-  return apiRequest('/media', {
-    method: 'POST',
-    headers: { 'Content-Type': contentType },
-    body: file,
-  });
+
+  // Large video uploads need a longer client-side deadline than ordinary API
+  // requests. The server streams the file, so this does not buffer the video.
+  const sizeBytes = Number(file?.size || 0);
+  const timeoutMs = Math.max(
+    5 * 60 * 1000,
+    Math.min(35 * 60 * 1000, Math.ceil(sizeBytes / (1024 * 1024)) * 60 * 1000),
+  );
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeout = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+  try {
+    return await apiRequest('/media', {
+      method: 'POST',
+      headers: { 'Content-Type': contentType },
+      body: file,
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new Error('Video upload timed out. Check your connection and try again.');
+    }
+    throw error;
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
 }
 
 
