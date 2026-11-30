@@ -64,10 +64,13 @@ async function hashFile(filePath) {
   for await (const chunk of fs.createReadStream(filePath)) hash.update(chunk);
   return hash.digest('hex');
 }
-async function putObject(config, filename, filePath, mimeType) {
+async function putObject(config, filename, filePath, mimeType, knownPayloadHash = '') {
   const url = r2ObjectUrl(config, r2Key(filename));
   const stat = await fsPromises.stat(filePath);
-  const headers = signedHeaders(config, 'PUT', url, await hashFile(filePath), mimeType);
+  // The normal upload route hashes while receiving the file, avoiding a second
+  // complete disk read for large videos. Generated files can still hash here.
+  const payloadHash = knownPayloadHash || await hashFile(filePath);
+  const headers = signedHeaders(config, 'PUT', url, payloadHash, mimeType);
   headers['content-length'] = String(stat.size);
   const response = await fetch(url, { method: 'PUT', headers, body: fs.createReadStream(filePath), duplex: 'half' });
   if (!response.ok) throw new Error('Cloudflare R2 upload failed (' + response.status + '): ' + (await response.text()).slice(0, 300));
@@ -138,11 +141,13 @@ router.post('/media', asyncRoute(async (req, res) => {
   let bytes = 0;
   let tooLarge = false;
   let header = Buffer.alloc(0);
+  const uploadHash = crypto.createHash('sha256');
   const meter = new Transform({
     transform(chunk, _encoding, callback) {
       bytes += chunk.length;
       if (bytes > type.maxBytes) tooLarge = true;
       if (header.length < 32) header = Buffer.concat([header, chunk.subarray(0, 32 - header.length)]);
+      if (!tooLarge) uploadHash.update(chunk);
       callback(null, tooLarge ? undefined : chunk);
     },
   });
@@ -157,7 +162,8 @@ router.post('/media', asyncRoute(async (req, res) => {
     if (!storage) {
       return res.status(503).json({ message: 'Media storage is not configured yet. Please try again shortly.' });
     }
-    await putObject(storage, filename, filePath, mimeType);
+    const payloadHash = uploadHash.digest('hex');
+    await putObject(storage, filename, filePath, mimeType, payloadHash);
 
     const upload = await db.insert(
       'INSERT INTO media_uploads (owner_id, filename, mime_type, size_bytes) VALUES (?, ?, ?, ?)',
