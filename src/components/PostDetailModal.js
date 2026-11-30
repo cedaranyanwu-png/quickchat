@@ -42,12 +42,10 @@ export default function PostDetailModal({ post, src, type = 'image', timeline = 
     }
   };
 
-  if (!post) return null;
-
   const normalizedTimeline = Array.isArray(timeline)
     ? timeline.filter((item) => item && item.id != null)
     : [];
-  const currentIndex = normalizedTimeline.findIndex((item) => String(item.id) === String(post.id));
+  const currentIndex = normalizedTimeline.findIndex((item) => String(item.id) === String(post?.id));
   const hasTimeline = currentIndex >= 0 && normalizedTimeline.length > 1;
   const previousPost = currentIndex > 0 ? normalizedTimeline[currentIndex - 1] : null;
   const nextPost = currentIndex >= 0 && currentIndex < normalizedTimeline.length - 1
@@ -86,6 +84,8 @@ export default function PostDetailModal({ post, src, type = 'image', timeline = 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [previousPost?.id, nextPost?.id, onClose]);
+
+  if (!post) return null;
 
   const isVideo = type === 'video';
   const displaySrc = resolveMediaUrl(src) || src || '';
