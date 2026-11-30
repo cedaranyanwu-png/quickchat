@@ -72,7 +72,7 @@ async function putObject(config, filename, filePath, mimeType, knownPayloadHash 
   const payloadHash = knownPayloadHash || await hashFile(filePath);
   const headers = signedHeaders(config, 'PUT', url, payloadHash, mimeType);
   headers['content-length'] = String(stat.size);
-  const response = await fetch(url, { method: 'PUT', headers, body: fs.createReadStream(filePath), duplex: 'half' });
+  // Keep the R2 request bounded so a stalled object-storage connection cannot leave the browser stuck on Publishing indefinitely.\n  const response = await fetch(url, { method: 'PUT', headers, body: fs.createReadStream(filePath), duplex: 'half', signal: AbortSignal.timeout(30 * 60 * 1000) });
   if (!response.ok) throw new Error('Cloudflare R2 upload failed (' + response.status + '): ' + (await response.text()).slice(0, 300));
 }
 async function deleteObject(config, filename) {
