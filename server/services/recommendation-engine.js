@@ -184,9 +184,9 @@ async function getRecommendedFeed(userId, { tab = 'All', limit = 30, live = fals
     };
   });
 
-  // Sort by final score, while keeping a creator's newest video uploads
-  // visible after the feed refresh. Without this small freshness guarantee,
-  // an interest-ranked page can immediately push a just-published video out.
+  // Keep the member's latest posts visible in their own Home feed. Relevance
+  // ranking can otherwise push a freshly published text/image post below the
+  // first page, making a successful database insert look like a failed publish.
   if (tab.toLowerCase() !== 'following') {
     scoredPosts.sort((a, b) => b.relevanceScore - a.relevanceScore);
   }
@@ -204,17 +204,17 @@ async function getRecommendedFeed(userId, { tab = 'All', limit = 30, live = fals
 
   let feedCandidates = rankedPosts;
   if (tab.toLowerCase() === 'all') {
-    const recentOwnVideos = rankedPosts
+    const recentOwnPosts = rankedPosts
       .filter((post) => {
-        if (Number(post.authorId) !== Number(userId) || post.type !== 'video') return false;
+        if (Number(post.authorId) !== Number(userId)) return false;
         const createdAt = new Date(post.createdAt || 0).getTime();
         return Number.isFinite(createdAt) && Date.now() - createdAt <= 24 * 60 * 60 * 1000;
       })
       .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
       .slice(0, 3);
-    if (recentOwnVideos.length) {
-      const pinnedIds = new Set(recentOwnVideos.map((post) => String(post.id)));
-      feedCandidates = [...recentOwnVideos, ...rankedPosts.filter((post) => !pinnedIds.has(String(post.id)))];
+    if (recentOwnPosts.length) {
+      const pinnedIds = new Set(recentOwnPosts.map((post) => String(post.id)));
+      feedCandidates = [...recentOwnPosts, ...rankedPosts.filter((post) => !pinnedIds.has(String(post.id)))];
     }
   }
 
