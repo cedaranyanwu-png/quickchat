@@ -108,9 +108,23 @@ export async function adminRequest(path, options = {}) {
 // Uploads use the server's raw-file endpoint; the returned URL is saved in the
 // profile or post record so every device can render the same user-uploaded file.
 export function uploadMedia(file) {
+  const extension = String(file?.name || '').split('.').pop().toLowerCase();
+  const mimeByExtension = {
+    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+    gif: 'image/gif', webp: 'image/webp',
+    mp4: 'video/mp4', m4v: 'video/mp4', m4a: 'audio/mp4',
+    mov: 'video/quicktime', webm: file?.type?.startsWith('audio/') ? 'audio/webm' : 'video/webm',
+    mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg',
+  };
+  // Some browsers/device galleries report an empty or generic MIME type for
+  // camera videos. Infer a supported type from the filename in that case.
+  const declaredType = String(file?.type || '').toLowerCase();
+  const contentType = (!declaredType || declaredType === 'application/octet-stream')
+    ? (mimeByExtension[extension] || declaredType || 'application/octet-stream')
+    : declaredType;
   return apiRequest('/media', {
     method: 'POST',
-    headers: { 'Content-Type': file.type },
+    headers: { 'Content-Type': contentType },
     body: file,
   });
 }
