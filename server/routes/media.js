@@ -72,8 +72,26 @@ async function putObject(config, filename, filePath, mimeType, knownPayloadHash 
   const payloadHash = knownPayloadHash || await hashFile(filePath);
   const headers = signedHeaders(config, 'PUT', url, payloadHash, mimeType);
   headers['content-length'] = String(stat.size);
-  // Keep the R2 request bounded so a stalled object-storage connection cannot leave the browser stuck on Publishing indefinitely.\n  const response = await fetch(url, { method: 'PUT', headers, body: fs.createReadStream(filePath), duplex: 'half', signal: AbortSignal.timeout(30 * 60 * 1000) });
-  if (!response.ok) throw new Error('Cloudflare R2 upload failed (' + response.status + '): ' + (await response.text()).slice(0, 300));
+  // Keep the R2 request bounded so a stalled object-storage connection cannot leave the browser stuck on Publishing indefinitely.\n  let response;
+  let lastError = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      response = await fetch(url, {
+        method: 'PUT',
+        headers,
+        body: fs.createReadStream(filePath),
+        duplex: 'half',
+        signal: AbortSignal.timeout(30 * 60 * 1000),
+      });
+      if (response.ok) return;
+      const detail = (await response.text()).slice(0, 500);
+      lastError = new Error('Cloudflare R2 upload failed (' + response.status + '): ' + detail);
+    } catch (error) {
+      lastError = error;
+    }
+    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+  }
+  throw new Error(lastError?.message || 'Cloudflare R2 upload failed.');
 }
 async function deleteObject(config, filename) {
   const url = r2ObjectUrl(config, r2Key(filename));
@@ -163,7 +181,11 @@ router.post('/media', asyncRoute(async (req, res) => {
       return res.status(503).json({ message: 'Media storage is not configured yet. Please try again shortly.' });
     }
     const payloadHash = uploadHash.digest('hex');
-    await putObject(storage, filename, filePath, mimeType, payloadHash);
+    try {
+      await putObject(storage, filename, filePath, mimeType, payloadHash);
+    } catch (error) {
+      throw new Error(`Video/media could not be saved to R2: ${error.message}`);
+    }
 
     const upload = await db.insert(
       'INSERT INTO media_uploads (owner_id, filename, mime_type, size_bytes) VALUES (?, ?, ?, ?)',
