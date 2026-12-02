@@ -107,51 +107,65 @@ export async function adminRequest(path, options = {}) {
 
 // Uploads use the server's raw-file endpoint; the returned URL is saved in the
 // profile or post record so every device can render the same user-uploaded file.
-export async function uploadMedia(file) {
+export async function uploadMedia(file, onProgress = null) {
   const extension = String(file?.name || '').split('.').pop().toLowerCase();
   const mimeByExtension = {
     jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
     gif: 'image/gif', webp: 'image/webp',
-    mp4: 'video/mp4', m4v: 'video/mp4', m4a: 'audio/mp4',
+    mp4: 'video/mp4', m4v: 'video/mp4',
     mov: 'video/quicktime', webm: file?.type?.startsWith('audio/') ? 'audio/webm' : 'video/webm',
     mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg',
   };
-  // Some browsers/device galleries report an empty or generic MIME type for
-  // camera videos. Infer a supported type from the filename in that case.
   const declaredType = String(file?.type || '').toLowerCase();
   const contentType = (!declaredType || declaredType === 'application/octet-stream')
     ? (mimeByExtension[extension] || declaredType || 'application/octet-stream')
     : declaredType;
 
-  // Large video uploads need a longer client-side deadline than ordinary API
-  // requests. The server streams the file, so this does not buffer the video.
-  const sizeBytes = Number(file?.size || 0);
-  const timeoutMs = Math.max(
-    5 * 60 * 1000,
-    Math.min(35 * 60 * 1000, Math.ceil(sizeBytes / (1024 * 1024)) * 60 * 1000),
-  );
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timeout = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  // Ask QuickChat only for a short-lived R2 upload URL. The file itself never
+  // passes through the API server, so large videos and images go browser -> R2.
+  const session = await apiRequest('/media/presign', {
+    method: 'POST',
+    body: { contentType, size: Number(file?.size || 0) },
+  });
 
-  try {
-    return await apiRequest('/media', {
-      method: 'POST',
-      headers: { 'Content-Type': contentType },
-      body: file,
-      ...(controller ? { signal: controller.signal } : {}),
-    });
-  } catch (error) {
-    if (error?.name === 'AbortError') {
-      throw new Error('Video upload timed out. Check your connection and try again.');
-    }
-    throw error;
-  } finally {
-    if (timeout) clearTimeout(timeout);
-  }
+  const upload = await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', session.uploadUrl, true);
+    xhr.setRequestHeader('Content-Type', contentType);
+    xhr.timeout = 2 * 60 * 60 * 1000;
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && typeof onProgress === 'function') {
+        onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+        return;
+      }
+      reject(new Error(`R2 upload failed (${xhr.status}). Please try again.`));
+    };
+    xhr.onerror = () => reject(new Error('The direct media upload failed. Check your connection and try again.'));
+    xhr.ontimeout = () => reject(new Error('The media upload timed out. Please try again.'));
+    xhr.onabort = () => reject(new Error('The media upload was cancelled.'));
+    xhr.send(file);
+  });
+
+  if (typeof onProgress === 'function') onProgress(100);
+
+  // Finalize through the API only after R2 confirms the object exists.
+  return apiRequest('/media/complete', {
+    method: 'POST',
+    body: {
+      key: session.key,
+      contentType,
+      size: Number(file?.size || 0),
+    },
+  });
 }
 
 
-// Resolve media/profile URLs returned by the API. Relative upload paths must stay
+ // Resolve media/profile URLs returned by the API. Relative upload paths must stay
 // on the API origin when the React app and API are hosted on different origins.
 export function resolveMediaUrl(value) {
   if (!value || typeof value !== 'string') return '';

@@ -142,6 +142,86 @@ async function storeBufferForUser(ownerId, buffer, mimeType) {
   }
 }
 
+
+router.post('/media/presign', asyncRoute(async (req, res) => {
+  const requestedType = String(req.body?.contentType || '').split(';')[0].trim().toLowerCase();
+  const type = fileTypes[requestedType];
+  const size = Number(req.body?.size || 0);
+  if (!type) return res.status(415).json({ message: 'Upload a supported image, audio, or video file.' });
+  if (!Number.isFinite(size) || size <= 0) return res.status(400).json({ message: 'The uploaded file size is invalid.' });
+  if (size > type.maxBytes) {
+    return res.status(413).json({
+      message: `This file exceeds the ${requestedType.startsWith('video/') ? '500 MB' : requestedType.startsWith('audio/') ? '30 MB' : '15 MB'} upload limit.`,
+    });
+  }
+
+  const storage = await r2Config();
+  if (!storage) return res.status(503).json({ message: 'Media storage is not configured yet. Please try again shortly.' });
+
+  const filename = `${crypto.randomUUID()}.${type.extension}`;
+  const key = r2Key(filename);
+  const uploadUrl = r2.presignPutUrl(storage, key, requestedType, 2 * 60 * 60);
+
+  res.json({
+    uploadUrl,
+    key,
+    filename,
+    type: requestedType.startsWith('video/') ? 'video' : requestedType.startsWith('audio/') ? 'audio' : 'image',
+    size,
+    expiresIn: 2 * 60 * 60,
+  });
+}));
+
+router.post('/media/complete', asyncRoute(async (req, res) => {
+  const key = String(req.body?.key || '');
+  const filename = key.startsWith('uploads/') ? key.slice('uploads/'.length) : '';
+  if (!/^[a-f0-9-]{36}\.(jpg|png|gif|webp|mp4|webm|mov|ogg|m4a|mp3|wav)$/i.test(filename)) {
+    return res.status(400).json({ message: 'Invalid media upload key.' });
+  }
+
+  const requestedType = String(req.body?.contentType || '').split(';')[0].trim().toLowerCase();
+  const type = fileTypes[requestedType];
+  if (!type) return res.status(415).json({ message: 'Unsupported media type.' });
+
+  const expectedSize = Number(req.body?.size || 0);
+  if (!Number.isFinite(expectedSize) || expectedSize <= 0 || expectedSize > type.maxBytes) {
+    return res.status(400).json({ message: 'Invalid media size.' });
+  }
+
+  const storage = await r2Config();
+  if (!storage) return res.status(503).json({ message: 'Media storage is not configured yet. Please try again shortly.' });
+
+  const remote = await r2.headObjectDetails(storage, key);
+  if (!remote) return res.status(404).json({ message: 'The direct upload was not found in R2.' });
+  if (remote.size !== expectedSize) return res.status(409).json({ message: 'The uploaded file size does not match. Please retry the upload.' });
+  if (remote.contentType && remote.contentType.split(';')[0].trim().toLowerCase() !== requestedType) {
+    return res.status(409).json({ message: 'The uploaded file type does not match. Please retry the upload.' });
+  }
+
+  const existing = await db.getOne('SELECT id, filename, mime_type, size_bytes FROM media_uploads WHERE filename = ?', [filename]);
+  if (existing) {
+    const publicOrigin = (process.env.PUBLIC_API_ORIGIN || `${req.protocol}://${req.get('host')}`).replace(/\\/$/, '');
+    return res.status(200).json({
+      id: existing.id,
+      url: `${publicOrigin}/uploads/${existing.filename}`,
+      type: existing.mime_type.startsWith('video/') ? 'video' : existing.mime_type.startsWith('audio/') ? 'audio' : 'image',
+      size: existing.size_bytes,
+    });
+  }
+
+  const upload = await db.insert(
+    'INSERT INTO media_uploads (owner_id, filename, mime_type, size_bytes) VALUES (?, ?, ?, ?)',
+    [req.user.id, filename, requestedType, expectedSize],
+  );
+  const publicOrigin = (process.env.PUBLIC_API_ORIGIN || `${req.protocol}://${req.get('host')}`).replace(/\\/$/, '');
+  res.status(201).json({
+    id: upload?.id,
+    url: `${publicOrigin}/uploads/${filename}`,
+    type: requestedType.startsWith('video/') ? 'video' : requestedType.startsWith('audio/') ? 'audio' : 'image',
+    size: expectedSize,
+  });
+}));
+
 router.post('/media', asyncRoute(async (req, res) => {
   const mimeType = String(req.get('content-type') || '').split(';')[0].trim().toLowerCase();
   const type = fileTypes[mimeType];
