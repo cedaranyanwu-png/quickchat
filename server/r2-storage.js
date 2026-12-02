@@ -60,6 +60,54 @@ async function putBuffer(config, key, data, contentType) {
   if (!response.ok) throw new Error('R2 upload failed (' + response.status + '): ' + (await response.text()).slice(0, 300));
   return { key, size: buffer.length };
 }
+function awsEncode(value) {
+  return encodeURIComponent(String(value)).replace(/[!'()*]/g, (character) => '%' + character.charCodeAt(0).toString(16).toUpperCase());
+}
+function canonicalQuery(url) {
+  return [...url.searchParams.entries()]
+    .map(([key, value]) => [awsEncode(key), awsEncode(value)])
+    .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]))
+    .map(([key, value]) => key + '=' + value)
+    .join('&');
+}
+function presignPutUrl(config, key, contentType, expiresInSeconds = 7200) {
+  const url = objectUrl(config, key);
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const date = amzDate.slice(0, 8);
+  const scope = date + '/' + config.region + '/s3/aws4_request';
+  const credential = config.accessKey + '/' + scope;
+  const payloadHash = 'UNSIGNED-PAYLOAD';
+
+  url.searchParams.set('X-Amz-Algorithm', 'AWS4-HMAC-SHA256');
+  url.searchParams.set('X-Amz-Credential', credential);
+  url.searchParams.set('X-Amz-Date', amzDate);
+  url.searchParams.set('X-Amz-Expires', String(Math.min(Math.max(Number(expiresInSeconds) || 7200, 1), 604800)));
+  url.searchParams.set('X-Amz-SignedHeaders', 'content-type;host');
+  url.searchParams.set('X-Amz-Content-Sha256', payloadHash);
+
+  const canonicalHeaders = 'content-type:' + String(contentType).trim() + '\n' + 'host:' + url.host + '\n';
+  const canonicalRequest = [
+    'PUT',
+    url.pathname,
+    canonicalQuery(url),
+    canonicalHeaders,
+    'content-type;host',
+    payloadHash,
+  ].join('\n');
+  const stringToSign = [
+    'AWS4-HMAC-SHA256',
+    amzDate,
+    scope,
+    crypto.createHash('sha256').update(canonicalRequest).digest('hex'),
+  ].join('\n');
+  const signature = crypto.createHmac(
+    'sha256',
+    signingKey(config.secretKey, date, config.region),
+  ).update(stringToSign).digest('hex');
+  url.searchParams.set('X-Amz-Signature', signature);
+  return url.toString();
+}
+
 async function getObject(config, key, range) {
   const url = objectUrl(config, key);
   const headers = signedHeaders(config, 'GET', url, emptyHash());
@@ -71,6 +119,17 @@ async function headObject(config, key) {
   const response = await fetch(url, { method: 'HEAD', headers: signedHeaders(config, 'HEAD', url, emptyHash()) });
   if (!response.ok && response.status !== 404) throw new Error('R2 object check failed (' + response.status + ').');
   return response.status !== 404;
+}
+async function headObjectDetails(config, key) {
+  const url = objectUrl(config, key);
+  const response = await fetch(url, { method: 'HEAD', headers: signedHeaders(config, 'HEAD', url, emptyHash()) });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error('R2 object check failed (' + response.status + ').');
+  return {
+    size: Number(response.headers.get('content-length') || 0),
+    contentType: String(response.headers.get('content-type') || ''),
+    etag: String(response.headers.get('etag') || ''),
+  };
 }
 async function deleteObject(config, key) {
   const url = objectUrl(config, key);
@@ -145,4 +204,4 @@ async function sha256File(filePath) {
 async function streamToBuffer(response) { return response.ok ? Buffer.from(await response.arrayBuffer()) : null; }
 function streamToNode(response) { return response.body ? Readable.fromWeb(response.body) : null; }
 
-module.exports = { configFromEnv, getActiveConfig, getAllConfigs, objectUrl, putFile, putBuffer, getObject, headObject, deleteObject, listObjects, streamToBuffer, streamToNode };
+module.exports = { configFromEnv, getActiveConfig, getAllConfigs, objectUrl, putFile, putBuffer, getObject, headObject, headObjectDetails, presignPutUrl, deleteObject, listObjects, streamToBuffer, streamToNode };
