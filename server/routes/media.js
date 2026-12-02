@@ -175,7 +175,7 @@ router.post('/media/presign', asyncRoute(async (req, res) => {
 router.post('/media/complete', asyncRoute(async (req, res) => {
   const key = String(req.body?.key || '');
   const filename = key.startsWith('uploads/') ? key.slice('uploads/'.length) : '';
-  if (!/^[a-f0-9-]{36}\\.(jpg|png|gif|webp|mp4|webm|mov|ogg|m4a|mp3|wav)$/i.test(filename)) {
+  if (!/^[a-f0-9-]{36}\.(jpg|png|gif|webp|mp4|webm|mov|ogg|m4a|mp3|wav)$/i.test(filename)) {
     return res.status(400).json({ message: 'Invalid media upload key.' });
   }
 
