@@ -13,6 +13,7 @@ const PostModal = ({ isOpen, onClose, onOpenAdvanced, onPost }) => {
   const [error, setError] = useState('');
   const [mode, setMode] = useState('post');
   const [postTarget, setPostTarget] = useState('feed');
+  const [uploadProgress, setUploadProgress] = useState(null);
 
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
@@ -32,6 +33,7 @@ const PostModal = ({ isOpen, onClose, onOpenAdvanced, onPost }) => {
       setMode('post');
       setPostTarget('feed');
       setError('');
+      setUploadProgress(null);
       // The composer uses the signed-in account returned by the backend.
       apiRequest('/profile/me').then((result) => setProfile(result.profile)).catch(() => {});
     }
@@ -105,11 +107,15 @@ const PostModal = ({ isOpen, onClose, onOpenAdvanced, onPost }) => {
     setIsPosting(true);
     setError('');
     try {
-      // Upload selected files first; both destinations store backend media URLs.
-      const uploadedMedia = await Promise.all(media.map(async (item) => {
-        const uploaded = await uploadMedia(item.file);
-        return { type: uploaded.type || item.type, url: uploaded.url };
-      }));
+      // Upload one attachment at a time so mobile devices can show reliable progress.
+      const uploadedMedia = [];
+      for (let index = 0; index < media.length; index += 1) {
+        const item = media[index];
+        const uploaded = await uploadMedia(item.file, (percent) => {
+          setUploadProgress({ index: index + 1, total: media.length, percent });
+        });
+        uploadedMedia.push({ type: uploaded.type || item.type, url: uploaded.url });
+      }
       if (postTarget === 'status') {
         await apiRequest('/statuses', {
           method: 'POST',
@@ -134,11 +140,13 @@ const PostModal = ({ isOpen, onClose, onOpenAdvanced, onPost }) => {
       setMedia([]);
       setCurrentSlide(0);
       setPostTarget('feed');
+      setUploadProgress(null);
       onClose();
     } catch (requestError) {
       setError(requestError.message);
     } finally {
       setIsPosting(false);
+      setUploadProgress(null);
     }
   };
 
@@ -163,8 +171,8 @@ const PostModal = ({ isOpen, onClose, onOpenAdvanced, onPost }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4">
+      <div className="flex max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl sm:max-h-[calc(100dvh-2rem)]">
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
           <button onClick={handleClose} className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors">
             <i className="fa-solid fa-xmark text-slate-700 text-lg"></i>
@@ -173,7 +181,14 @@ const PostModal = ({ isOpen, onClose, onOpenAdvanced, onPost }) => {
           <div className="w-8"></div>
         </div>
 
-        <div className="p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
+          {isPosting && <div className="mb-3 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2.5" role="status" aria-live="polite">
+            <div className="flex items-center justify-between gap-3 text-[11px] font-bold text-blue-800">
+              <span>{uploadProgress ? `Uploading ${uploadProgress.index}/${uploadProgress.total}` : "Publishing your post…"}</span>
+              <span>{uploadProgress ? `${uploadProgress.percent}%` : "Please wait"}</span>
+            </div>
+            {uploadProgress && <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-blue-100"><div className="h-full rounded-full bg-blue-700 transition-[width] duration-150" style={{ width: `${uploadProgress.percent}%` }} /></div>}
+          </div>}
           <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1" role="group" aria-label="Choose where to publish">
             <button type="button" onClick={() => changePostTarget('feed')} className={`rounded-lg px-3 py-2.5 text-xs font-bold transition-colors ${postTarget === 'feed' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
               <i className="fa-solid fa-newspaper mr-1.5" /> Normal feed
@@ -268,8 +283,8 @@ const PostModal = ({ isOpen, onClose, onOpenAdvanced, onPost }) => {
               <button type="button" onClick={openAdvancedComposer} className="flex h-9 w-9 items-center justify-center rounded-full text-blue-700 hover:bg-blue-50" aria-label="Open advanced composer with this draft" title="Advanced composer">
                 <i className="fa-solid fa-sliders" />
               </button>
-              <button onClick={handlePost} disabled={(!postText.trim() && media.length === 0) || isPosting} className="px-5 py-2 bg-blue-700 text-white rounded-full text-sm font-bold hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
-                {isPosting ? (<><i className="fa-solid fa-circle-notch fa-spin text-xs"></i> Publishing...</>) : postTarget === 'status' ? 'Share status' : 'Post'}
+              <button onClick={handlePost} disabled={(!postText.trim() && media.length === 0) || isPosting} className="shrink-0 px-3 py-2 sm:px-5 bg-blue-700 text-white rounded-full text-xs sm:text-sm font-bold hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+                {isPosting ? (uploadProgress ? `${uploadProgress.percent}%` : "Publishing…") : postTarget === 'status' ? 'Share status' : 'Post'}
               </button>
             </div>
           </div>

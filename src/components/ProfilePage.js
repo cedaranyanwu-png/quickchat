@@ -144,6 +144,7 @@ export default function ProfilePage({ username, openModal, openVideo }) {
         {profile?.website && <a href={profile.website.startsWith('http') ? profile.website : `https://${profile.website}`} target="_blank" rel="noreferrer" className="text-blue-700"><i className="fa-solid fa-link mr-1"/>{profile.website}</a>}
         <button type="button" disabled={!profile} onClick={() => openRelationshipList('following')} className="hover:text-blue-700 hover:underline disabled:cursor-default"><strong className="text-slate-900">{profile?.followingCount || 0}</strong> Following</button>
         <button type="button" disabled={!profile} onClick={() => openRelationshipList('followers')} className="hover:text-blue-700 hover:underline disabled:cursor-default"><strong className="text-slate-900">{profile?.followerCount || 0}</strong> Followers</button>
+        <span><strong className="text-slate-900">{profile?.likeCount || 0}</strong> Likes</span>
       </div>
       {profile?.interests?.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-1.5"><span className="mr-1 text-[10px] font-bold text-slate-500">Interests</span>{profile.interests.map((interest) => <span key={interest} className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700">{interest.charAt(0).toUpperCase() + interest.slice(1)}</span>)}</div>}
     </section>

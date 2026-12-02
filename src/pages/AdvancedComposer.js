@@ -398,7 +398,8 @@ export default function AdvancedComposer({ onPublished }) {
     } catch (requestError) {
       setError(requestError.message);
     } finally {
-      setIsPublishing(false);\n      setUploadProgress(null);
+      setIsPublishing(false);
+      setUploadProgress(null);
     }
   };
 

@@ -135,6 +135,7 @@ function toProfile(row) {
     createdAt: fields.created_at || fields.createdat,
     followerCount: Number(fields.follower_count || 0),
     followingCount: Number(fields.following_count || 0),
+    likeCount: Number(fields.like_count || 0),
     postCount: Number(fields.post_count || 0),
     isFollowing: Boolean(fields.is_following),
   };

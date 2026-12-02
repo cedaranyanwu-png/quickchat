@@ -116,7 +116,7 @@ export async function uploadMedia(file, onProgress = null) {
     mov: 'video/quicktime', webm: file?.type?.startsWith('audio/') ? 'audio/webm' : 'video/webm',
     mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg',
   };
-  const declaredType = String(file?.type || '').toLowerCase();
+  const declaredType = String(file?.type || '').toLowerCase().split(';')[0].trim();
   const contentType = (!declaredType || declaredType === 'application/octet-stream')
     ? (mimeByExtension[extension] || declaredType || 'application/octet-stream')
     : declaredType;
