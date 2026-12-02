@@ -51,7 +51,8 @@ export default function AdvancedComposer({ onPublished }) {
       thumbnail: null,
     })));
   const [error, setError] = useState('');
-  const [isPublishing, setIsPublishing] = useState(false);\n  const [uploadProgress, setUploadProgress] = useState(null);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(null);
   const [novaIdea, setNovaIdea] = useState('');
   const [novaTone, setNovaTone] = useState('friendly');
   const [novaLength, setNovaLength] = useState('standard');
