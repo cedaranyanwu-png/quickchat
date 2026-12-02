@@ -194,8 +194,12 @@ router.post('/media/complete', asyncRoute(async (req, res) => {
   const remote = await r2.headObjectDetails(storage, key);
   if (!remote) return res.status(404).json({ message: 'The direct upload was not found in R2.' });
   if (remote.size !== expectedSize) return res.status(409).json({ message: 'The uploaded file size does not match. Please retry the upload.' });
-  if (remote.contentType && remote.contentType.split(';')[0].trim().toLowerCase() !== requestedType) {
-    return res.status(409).json({ message: 'The uploaded file type does not match. Please retry the upload.' });
+  // R2 can occasionally report application/octet-stream for browser PUTs even when
+  // the signed request used the correct Content-Type. The object size is the authoritative
+  // transfer check here; only reject a meaningful, conflicting MIME type.
+  const remoteType = String(remote.contentType || '').split(';')[0].trim().toLowerCase();
+  if (remoteType && remoteType !== 'application/octet-stream' && remoteType !== requestedType) {
+    return res.status(409).json({ message: `The uploaded file type does not match (${remoteType}). Please retry the upload.` });
   }
 
   const existing = await db.getOne('SELECT id, filename, mime_type, size_bytes FROM media_uploads WHERE filename = ?', [filename]);
