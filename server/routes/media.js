@@ -204,7 +204,7 @@ router.post('/media/complete', asyncRoute(async (req, res) => {
 
   const existing = await db.getOne('SELECT id, filename, mime_type, size_bytes FROM media_uploads WHERE filename = ?', [filename]);
   if (existing) {
-    const publicOrigin = (process.env.PUBLIC_API_ORIGIN || `${req.protocol}://${req.get('host')}`).replace(/\\/$/, '');
+    const publicOrigin = (process.env.PUBLIC_API_ORIGIN || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
     return res.status(200).json({
       id: existing.id,
       url: `${publicOrigin}/uploads/${existing.filename}`,
@@ -217,7 +217,7 @@ router.post('/media/complete', asyncRoute(async (req, res) => {
     'INSERT INTO media_uploads (owner_id, filename, mime_type, size_bytes) VALUES (?, ?, ?, ?)',
     [req.user.id, filename, requestedType, expectedSize],
   );
-  const publicOrigin = (process.env.PUBLIC_API_ORIGIN || `${req.protocol}://${req.get('host')}`).replace(/\\/$/, '');
+  const publicOrigin = (process.env.PUBLIC_API_ORIGIN || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
   res.status(201).json({
     id: upload?.id,
     url: `${publicOrigin}/uploads/${filename}`,
