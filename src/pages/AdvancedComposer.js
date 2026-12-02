@@ -407,7 +407,7 @@ export default function AdvancedComposer({ onPublished }) {
 
   return (
     <div className="max-w-6xl mx-auto pb-20 lg:pb-8">
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md">
+      <header className="sticky top-0 z-10 flex min-w-0 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur-md sm:px-4 sm:py-3">
         <div className="flex items-center gap-3">
           <Link to="/home" aria-label="Back to Home" className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100">
             <i className="fa-solid fa-arrow-left" />
@@ -417,11 +417,27 @@ export default function AdvancedComposer({ onPublished }) {
             <p className="text-xs text-slate-500">Create and preview a QuickChat post</p>
           </div>
         </div>
-        <button form="advanced-composer-form" type="submit" disabled={!canPublish} className="rounded-full bg-blue-700 px-5 py-2 text-sm font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">
-          {isPublishing ? (uploadProgress ? `Uploading ${uploadProgress.index}/${uploadProgress.total} · ${uploadProgress.percent}%` : 'Publishing…') : 'Publish'}
+        <button form="advanced-composer-form" type="submit" disabled={!canPublish} className="max-w-[45vw] rounded-full bg-blue-700 px-3 py-2 text-xs font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-sm">
+          <span className="hidden sm:inline">
+            {isPublishing ? (uploadProgress ? `Uploading ${uploadProgress.index}/${uploadProgress.total} · ${uploadProgress.percent}%` : 'Publishing…') : 'Publish'}
+          </span>
+          <span className="sm:hidden">{isPublishing ? 'Publishing…' : 'Publish'}</span>
         </button>
       </header>
 
+      {isPublishing && uploadProgress && (
+        <div className="fixed inset-x-2 bottom-3 z-50 sm:inset-x-auto sm:right-4 sm:w-[min(420px,calc(100vw-2rem))]" role="status" aria-live="polite">
+          <div className="rounded-xl border border-slate-200 bg-white/95 px-3 py-2.5 shadow-lg backdrop-blur-md">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700">
+              <span className="min-w-0 truncate">Uploading {uploadProgress.index}/{uploadProgress.total}</span>
+              <span className="shrink-0 text-blue-700">{uploadProgress.percent}%</span>
+            </div>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200">
+              <div className="h-full rounded-full bg-blue-600 transition-[width] duration-150" style={{ width: `${uploadProgress.percent}%` }} />
+            </div>
+          </div>
+        </div>
+      )}
       <form id="advanced-composer-form" onSubmit={publish} className="grid gap-5 p-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)] lg:p-6">
         <section className="space-y-5">
           <section className="overflow-hidden rounded-2xl border border-indigo-200/70 bg-gradient-to-br from-indigo-50 via-white to-sky-50 p-4 shadow-sm">
