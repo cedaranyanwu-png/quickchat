@@ -51,7 +51,7 @@ export default function AdvancedComposer({ onPublished }) {
       thumbnail: null,
     })));
   const [error, setError] = useState('');
-  const [isPublishing, setIsPublishing] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);\n  const [uploadProgress, setUploadProgress] = useState(null);
   const [novaIdea, setNovaIdea] = useState('');
   const [novaTone, setNovaTone] = useState('friendly');
   const [novaLength, setNovaLength] = useState('standard');
@@ -340,7 +340,7 @@ export default function AdvancedComposer({ onPublished }) {
         let attachment = { ...uploadedAttachments[index] };
         let uploaded = attachment.uploaded;
         if (!uploaded?.url) {
-          const mediaUpload = await uploadMedia(attachment.file);
+          const mediaUpload = await uploadMedia(attachment.file, (percent) => setUploadProgress({ index: index + 1, total: uploadedAttachments.length, percent }));
           uploaded = { type: mediaUpload.type, url: mediaUpload.url };
           attachment = { ...attachment, uploaded };
           uploadedAttachments[index] = attachment;
@@ -348,7 +348,7 @@ export default function AdvancedComposer({ onPublished }) {
         }
         let thumbnailUrl = uploaded.thumbnailUrl || null;
         if (attachment.thumbnail?.file && !attachment.thumbnail.uploadedUrl) {
-          const thumbnailUpload = await uploadMedia(attachment.thumbnail.file);
+          const thumbnailUpload = await uploadMedia(attachment.thumbnail.file, (percent) => setUploadProgress({ index: index + 1, total: uploadedAttachments.length, percent }));
           attachment = { ...attachment, thumbnail: { ...attachment.thumbnail, uploadedUrl: thumbnailUpload.url } };
           thumbnailUrl = thumbnailUpload.url;
         } else if (attachment.thumbnail?.uploadedUrl) {
@@ -393,7 +393,7 @@ export default function AdvancedComposer({ onPublished }) {
     } catch (requestError) {
       setError(requestError.message);
     } finally {
-      setIsPublishing(false);
+      setIsPublishing(false);\n      setUploadProgress(null);
     }
   };
 
@@ -413,7 +413,7 @@ export default function AdvancedComposer({ onPublished }) {
           </div>
         </div>
         <button form="advanced-composer-form" type="submit" disabled={!canPublish} className="rounded-full bg-blue-700 px-5 py-2 text-sm font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">
-          {isPublishing ? 'Publishing…' : 'Publish'}
+          {isPublishing ? (uploadProgress ? `Uploading ${uploadProgress.index}/${uploadProgress.total} · ${uploadProgress.percent}%` : 'Publishing…') : 'Publish'}
         </button>
       </header>
 
