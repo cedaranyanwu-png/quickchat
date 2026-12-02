@@ -155,8 +155,13 @@ export default function AdvancedComposer({ onPublished }) {
     let validationMessage = '';
 
     for (const file of files) {
-      const isImage = IMAGE_TYPES.has(file.type);
-      const isVideo = VIDEO_TYPES.has(file.type);
+      const extension = String(file?.name || '').split('.').pop().toLowerCase();
+      const inferredType = (!file.type || file.type === 'application/octet-stream') ? ({
+        jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+        mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm',
+      }[extension] || file.type) : file.type;
+      const isImage = IMAGE_TYPES.has(inferredType);
+      const isVideo = VIDEO_TYPES.has(inferredType);
       const maxBytes = isVideo ? MAX_VIDEO_BYTES : 15 * 1024 * 1024;
       if (!isImage && !isVideo) {
         validationMessage = 'Choose JPEG, PNG, GIF, WebP, MP4, WebM, or MOV files.';
